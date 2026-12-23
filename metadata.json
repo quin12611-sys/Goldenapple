@@ -1,0 +1,6 @@
+{
+  "name": "GOLDEN APPLE – TÁO VÀNG",
+  "description": "A Fairytale World Beyond the Mirror. Thế giới cổ tích huyền bí mang phong cách Gothic Hoàng Gia lấy cảm hứng từ Bạch Tuyết, Táo Độc, Gương Thần và Lâu Đài Cổ Tích.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

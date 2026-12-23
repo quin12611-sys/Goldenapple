@@ -1,0 +1,343 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Reusable Primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // Fixed single administrator identity (strictly email_verified + exact email match)
+    function isAdmin() {
+      return isVerifiedUser()
+        && request.auth.token.email.lower() == 'truclinh3028@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSlug(slug) {
+      return slug is string && slug.size() >= 1 && slug.size() <= 64 && slug.matches('^[a-z0-9\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidHttpsUrl(url) {
+      return url is string && url.size() <= 512 && (url == '' || url.matches('^https://.*'));
+    }
+
+    function isValidImageUrl(url) {
+      return url is string && url.size() <= 512 && (
+        url == '' ||
+        url.matches('^https?://.*') ||
+        url.matches('^/[^/][a-zA-Z0-9_\\-./]*$')
+      );
+    }
+
+    function isValidExternalUrl(url) {
+      return url is string && url.size() <= 512 && (url == '' || url.matches('^https?://.*'));
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.size() <= 254 && email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    function ownsParentUser(userId) {
+      return isSignedIn()
+        && request.auth.uid == userId
+        && exists(/databases/$(database)/documents/users/$(userId))
+        && get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid;
+    }
+
+    // 3. Entity Validation Blueprints (no existing() or diff() inside)
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'provider', 'reduceMotion', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'provider', 'reduceMotion', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == request.auth.uid && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && (!('email' in data) || isValidEmail(data.email))
+        && (!('photoURL' in data) || isValidHttpsUrl(data.photoURL))
+        && data.provider is string && data.provider == 'google'
+        && data.reduceMotion is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBookmark(data, userId, bookmarkId) {
+      return data.keys().hasAll(['ownerId', 'slug', 'titleVi', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'slug', 'titleVi', 'createdAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId && isValidId(data.ownerId)
+        && data.slug is string && isValidSlug(data.slug) && data.slug == bookmarkId
+        && data.titleVi is string && data.titleVi.size() >= 1 && data.titleVi.size() <= 120
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMirrorNote(data, userId) {
+      return data.keys().hasAll(['ownerId', 'question', 'reflection', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'question', 'reflection', 'createdAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId && isValidId(data.ownerId)
+        && data.question is string && data.question.size() >= 1 && data.question.size() <= 200
+        && data.reflection is string && data.reflection.size() >= 1 && data.reflection.size() <= 500
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCategory(data, categoryId) {
+      return data.keys().hasAll(['slug', 'titleEn', 'titleVi', 'description', 'coverImage', 'accentTone', 'sortOrder', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['slug', 'titleEn', 'titleVi', 'description', 'coverImage', 'accentTone', 'sortOrder', 'createdAt', 'updatedAt'])
+        && data.slug is string && isValidSlug(data.slug) && data.slug == categoryId
+        && data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 120
+        && data.titleVi is string && data.titleVi.size() >= 1 && data.titleVi.size() <= 120
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 300
+        && isValidImageUrl(data.coverImage)
+        && data.accentTone is string && data.accentTone in ['gold', 'ruby', 'emerald']
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 999
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTagsList(tags) {
+      return tags is list
+        && tags.size() <= 12
+        && (tags.size() == 0 || (tags[0] is string && tags[0].size() >= 1 && tags[0].size() <= 40));
+    }
+
+    function isValidPost(data) {
+      return data.keys().hasAll([
+          'title', 'coverImage', 'shortDescription', 'content', 'categorySlug',
+          'tags', 'badge', 'externalUrl', 'status', 'likesCount',
+          'authorEmail', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'coverImage', 'shortDescription', 'content', 'categorySlug',
+          'tags', 'badge', 'externalUrl', 'status', 'likesCount',
+          'authorEmail', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && isValidImageUrl(data.coverImage)
+        && data.shortDescription is string && data.shortDescription.size() >= 1 && data.shortDescription.size() <= 400
+        && data.content is string && data.content.size() <= 12000
+        && data.categorySlug is string && isValidSlug(data.categorySlug)
+        && isValidTagsList(data.tags)
+        && data.badge is string && data.badge in ['NONE', 'NEW', 'HOT']
+        && isValidExternalUrl(data.externalUrl)
+        && data.status is string && data.status in ['draft', 'published', 'hidden']
+        && data.likesCount is int && data.likesCount >= 0
+        && data.authorEmail is string && data.authorEmail == 'truclinh3028@gmail.com'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPostLike(data, userId) {
+      return data.keys().hasAll(['ownerId', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'createdAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId && isValidId(data.ownerId)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMediaAsset(data) {
+      return data.keys().hasAll(['url', 'filename', 'mimeType', 'sizeBytes', 'uploadedBy', 'createdAt'])
+        && data.keys().hasOnly(['url', 'filename', 'mimeType', 'sizeBytes', 'uploadedBy', 'createdAt'])
+        && isValidImageUrl(data.url) && data.url.size() >= 1
+        && data.filename is string && data.filename.size() >= 1 && data.filename.size() <= 200
+        && data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 64
+        && data.sizeBytes is int && data.sizeBytes > 0 && data.sizeBytes <= 6000000
+        && data.uploadedBy is string && data.uploadedBy == 'truclinh3028@gmail.com'
+        && data.createdAt is timestamp;
+    }
+
+    // 4. User Profiles & Personal Subcollections
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().provider == existing().provider
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'reduceMotion', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['reduceMotion', 'updatedAt'])
+        );
+
+      allow delete: if false;
+
+      match /bookmarks/{bookmarkId} {
+        allow get: if isValidId(userId) && isValidId(bookmarkId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow list: if isSignedIn() && userId == request.auth.uid && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(bookmarkId)
+          && isValidBookmark(incoming(), userId, bookmarkId)
+          && incoming().createdAt == request.time
+          && ownsParentUser(userId);
+
+        allow update: if false;
+
+        allow delete: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(bookmarkId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid
+          && ownsParentUser(userId);
+      }
+
+      match /mirrorNotes/{noteId} {
+        allow get: if isValidId(userId) && isValidId(noteId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow list: if isSignedIn() && userId == request.auth.uid && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(noteId)
+          && isValidMirrorNote(incoming(), userId)
+          && incoming().createdAt == request.time
+          && ownsParentUser(userId);
+
+        allow update: if false;
+
+        allow delete: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(noteId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid
+          && ownsParentUser(userId);
+      }
+    }
+
+    // 5. CMS Categories (public read, admin-only mutations)
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+
+      allow create: if isAdmin()
+        && isValidId(categoryId)
+        && isValidCategory(incoming(), categoryId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(categoryId)
+        && isValidCategory(incoming(), categoryId)
+        && incoming().slug == existing().slug
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['titleEn', 'titleVi', 'description', 'coverImage', 'accentTone', 'sortOrder', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(categoryId);
+    }
+
+    // 6. CMS Posts (published public read, drafts/hidden + CRUD admin-only, atomic likes for verified users)
+    match /posts/{postId} {
+      allow get: if isValidId(postId) && (existing().status == 'published' || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+
+      allow create: if isAdmin()
+        && isValidId(postId)
+        && isValidPost(incoming())
+        && incoming().likesCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(postId) && isValidPost(incoming()) && (
+        // Action A: Admin edit / publish / hide
+        (
+          isAdmin()
+          && incoming().authorEmail == existing().authorEmail
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'coverImage', 'shortDescription', 'content', 'categorySlug',
+            'tags', 'badge', 'externalUrl', 'status', 'updatedAt'
+          ])
+        ) ||
+        // Action B: Verified user atomic Like (+1 synced with likes/{uid} creation)
+        (
+          isVerifiedUser()
+          && existing().status == 'published'
+          && incoming().diff(existing()).affectedKeys().hasOnly(['likesCount'])
+          && incoming().likesCount == existing().likesCount + 1
+          && !exists(/databases/$(database)/documents/posts/$(postId)/likes/$(request.auth.uid))
+          && existsAfter(/databases/$(database)/documents/posts/$(postId)/likes/$(request.auth.uid))
+        ) ||
+        // Action C: Verified user atomic Unlike (-1 synced with likes/{uid} deletion)
+        (
+          isVerifiedUser()
+          && existing().status == 'published'
+          && incoming().diff(existing()).affectedKeys().hasOnly(['likesCount'])
+          && incoming().likesCount == existing().likesCount - 1
+          && incoming().likesCount >= 0
+          && exists(/databases/$(database)/documents/posts/$(postId)/likes/$(request.auth.uid))
+          && !existsAfter(/databases/$(database)/documents/posts/$(postId)/likes/$(request.auth.uid))
+        )
+      );
+
+      allow delete: if isAdmin() && isValidId(postId);
+
+      match /likes/{userId} {
+        allow get: if isValidId(postId) && isValidId(userId) && isOwner(userId);
+        allow list: if false;
+
+        allow create: if isVerifiedUser()
+          && isValidId(postId)
+          && isValidId(userId)
+          && isOwner(userId)
+          && isValidPostLike(incoming(), userId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/posts/$(postId))
+          && get(/databases/$(database)/documents/posts/$(postId)).data.status == 'published';
+
+        allow update: if false;
+
+        allow delete: if isVerifiedUser()
+          && isValidId(postId)
+          && isValidId(userId)
+          && isOwner(userId);
+      }
+    }
+
+    // 7. Admin Media Library Metadata
+    match /media/{mediaId} {
+      allow get: if isAdmin() && isValidId(mediaId);
+      allow list: if isAdmin();
+
+      allow create: if isAdmin()
+        && isValidId(mediaId)
+        && isValidMediaAsset(incoming())
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isAdmin() && isValidId(mediaId);
+    }
+  }
+}

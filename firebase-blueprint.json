@@ -1,0 +1,363 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated user profile and preferences for GOLDEN APPLE – TÁO VÀNG. Role is enforced by verified email identity.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the account owner."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "User display name shown in the Royal Account profile."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254,
+          "description": "Private email address (PII restricted strictly to the owner)."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 512,
+          "pattern": "^(https://.*|)$",
+          "description": "Optional HTTPS avatar URL from the authentication provider."
+        },
+        "provider": {
+          "type": "string",
+          "enum": ["google"],
+          "description": "Firebase authentication provider used for this profile."
+        },
+        "reduceMotion": {
+          "type": "boolean",
+          "description": "Whether the user prefers reduced decorative animations."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": ["uid", "displayName", "provider", "reduceMotion", "createdAt", "updatedAt"]
+    },
+    "Bookmark": {
+      "title": "Bookmark",
+      "description": "A fairytale category saved by the authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the user who saved the category."
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9\\-]+$",
+          "description": "Category slug identifier."
+        },
+        "titleVi": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Category display title."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the category was bookmarked."
+        }
+      },
+      "required": ["ownerId", "slug", "titleVi", "createdAt"]
+    },
+    "MirrorNote": {
+      "title": "MirrorNote",
+      "description": "A personal Magic Mirror reflection saved by the authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the user who recorded the reflection."
+        },
+        "question": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Prompt asked before the Magic Mirror."
+        },
+        "reflection": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Saved mirror reflection text."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the reflection was saved."
+        }
+      },
+      "required": ["ownerId", "question", "reflection", "createdAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Dynamic CMS category displayed on the GOLDEN APPLE homepage and listing pages.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9\\-]+$",
+          "description": "URL-safe unique category slug."
+        },
+        "titleEn": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Primary English royal category title."
+        },
+        "titleVi": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Vietnamese subtitle for the category."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "Short evocative description shown on the category card."
+        },
+        "coverImage": {
+          "type": "string",
+          "maxLength": 512,
+          "pattern": "^(https?://.*|/.*|)$",
+          "description": "Cover illustration URL (HTTPS, HTTP, or app-relative asset path)."
+        },
+        "accentTone": {
+          "type": "string",
+          "enum": ["gold", "ruby", "emerald"],
+          "description": "Visual accent palette for the category card."
+        },
+        "sortOrder": {
+          "type": "number",
+          "description": "Display ordering index (0 to 999)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the category was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the category was last updated."
+        }
+      },
+      "required": ["slug", "titleEn", "titleVi", "description", "coverImage", "accentTone", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "Post": {
+      "title": "Post",
+      "description": "Content library entry managed by the designated administrator account.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "description": "Post title."
+        },
+        "coverImage": {
+          "type": "string",
+          "maxLength": 512,
+          "pattern": "^(https?://.*|/.*|)$",
+          "description": "Cover image URL (HTTPS, HTTP, or app-relative uploaded path)."
+        },
+        "shortDescription": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400,
+          "description": "Concise summary shown on the post card."
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 12000,
+          "description": "Detailed post body content."
+        },
+        "categorySlug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9\\-]+$",
+          "description": "Slug of the category this post belongs to."
+        },
+        "tags": {
+          "type": "array",
+          "description": "Bounded list of up to 12 concise topic tags."
+        },
+        "badge": {
+          "type": "string",
+          "enum": ["NONE", "NEW", "HOT"],
+          "description": "Optional featured badge label."
+        },
+        "externalUrl": {
+          "type": "string",
+          "maxLength": 512,
+          "pattern": "^(https?://.*|)$",
+          "description": "Optional external website URL (e.g., Google AI Studio app or third-party link)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "published", "hidden"],
+          "description": "Publication state controlling public visibility."
+        },
+        "likesCount": {
+          "type": "number",
+          "description": "Non-negative integer count of likes on this post."
+        },
+        "authorEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254,
+          "description": "Verified administrator email that authored the post."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the post was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the post was last updated."
+        }
+      },
+      "required": [
+        "title",
+        "coverImage",
+        "shortDescription",
+        "content",
+        "categorySlug",
+        "tags",
+        "badge",
+        "externalUrl",
+        "status",
+        "likesCount",
+        "authorEmail",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PostLike": {
+      "title": "PostLike",
+      "description": "Per-user like marker ensuring one like per authenticated user on a post.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the user who liked the post."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the like was recorded."
+        }
+      },
+      "required": ["ownerId", "createdAt"]
+    },
+    "MediaAsset": {
+      "title": "MediaAsset",
+      "description": "Metadata record of an image uploaded by the administrator to the server uploads directory.",
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^(https?://.*|/.*)$",
+          "description": "Relative /uploads/ or HTTPS image URL."
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Stored filename."
+        },
+        "mimeType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Validated image MIME type."
+        },
+        "sizeBytes": {
+          "type": "number",
+          "description": "File size in bytes."
+        },
+        "uploadedBy": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254,
+          "description": "Administrator email that uploaded the asset."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the asset was uploaded."
+        }
+      },
+      "required": ["url", "filename", "mimeType", "sizeBytes", "uploadedBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and preferences."
+    },
+    "/users/{userId}/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/Bookmark" },
+      "description": "Saved categories belonging to the owning user."
+    },
+    "/users/{userId}/mirrorNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/MirrorNote" },
+      "description": "Saved Magic Mirror reflections belonging to the owning user."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Publicly readable CMS categories managed solely by the designated administrator."
+    },
+    "/posts/{postId}": {
+      "schema": { "$ref": "#/entities/Post" },
+      "description": "CMS posts; published posts are publicly readable while drafts/hidden posts and mutations require the designated administrator."
+    },
+    "/posts/{postId}/likes/{userId}": {
+      "schema": { "$ref": "#/entities/PostLike" },
+      "description": "Authenticated user like records linked atomically with likesCount on the parent post."
+    },
+    "/media/{mediaId}": {
+      "schema": { "$ref": "#/entities/MediaAsset" },
+      "description": "Uploaded image asset records accessible strictly to the designated administrator."
+    }
+  }
+}
