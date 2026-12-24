@@ -57,6 +57,7 @@ export function AccountPage({
   const [fbConnecting, setFbConnecting] = useState(false);
   const [googleConnecting, setGoogleConnecting] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [showCallbackUri, setShowCallbackUri] = useState(false);
   const popupRef = useRef<Window | null>(null);
   const pollTimerRef = useRef<number | null>(null);
 
@@ -95,6 +96,7 @@ export function AccountPage({
 
   const handleFacebookLogin = async () => {
     setAuthError(null);
+    setShowCallbackUri(false);
     setFbConnecting(true);
 
     try {
@@ -110,10 +112,15 @@ export function AccountPage({
         return;
       }
 
-      const data = (await response.json()) as { url?: string; error?: string };
+      const data = (await response.json()) as {
+        url?: string;
+        error?: string;
+        configured?: boolean;
+      };
 
       if (!response.ok || !data.url) {
         setFbConnecting(false);
+        setShowCallbackUri(data.configured === false || !facebookConfigured);
         setAuthError(
           data.error ||
             'Đăng nhập Facebook hiện chưa được cấu hình. Vui lòng thiết lập FACEBOOK_APP_ID và FACEBOOK_APP_SECRET trong Settings > Secrets.',
@@ -153,6 +160,7 @@ export function AccountPage({
 
   const handleGoogleLogin = async () => {
     setAuthError(null);
+    setShowCallbackUri(false);
     setGoogleConnecting(true);
     try {
       await onGoogleLogin();
@@ -471,7 +479,7 @@ export function AccountPage({
                 className="mt-6 p-4 border border-[#9E1B32] bg-[#3A0A14]/45 text-xs text-[#F6F1E7] leading-relaxed"
               >
                 <p>{authError}</p>
-                {!facebookConfigured && authError.includes('Facebook') && (
+                {showCallbackUri && (
                   <p className="mt-2 text-[#E5C77B]">
                     Callback URI: <span className="break-all select-all">{callbackUrl}</span>
                   </p>
