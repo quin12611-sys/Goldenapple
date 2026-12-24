@@ -2,7 +2,7 @@ name: Deploy to GitHub Pages
 
 on:
   push:
-    branches: ['main']
+    branches: ['main', 'master']
   workflow_dispatch:
 
 permissions:
@@ -26,14 +26,20 @@ jobs:
         with:
           node-version: 22
 
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
       - name: Install dependencies
         run: npm install --legacy-peer-deps
 
       - name: Build site
         run: npm run build
 
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
+      - name: Verify built entry
+        run: |
+          test -f dist/index.html
+          grep -q '\./assets/' dist/index.html
+          test ! -f dist/src/main.tsx
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

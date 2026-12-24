@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GOLDEN APPLE – TÁO VÀNG</title>
+    <script>
+      (function () {
+        var path = window.location.pathname;
+        var hash = window.location.hash || '';
+        var lower = path.toLowerCase().replace(/\/+$/, '');
+        if (lower.endsWith('/admin')) {
+          var base = path.slice(0, lower.length - '/admin'.length) || '/';
+          if (!base.endsWith('/')) base += '/';
+          window.location.replace(base + '?page=admin' + hash);
+        }
+      })();
+    </script>
+  </head>
+  <body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0B090A;color:#F6F1E7;font-family:Georgia,serif;text-align:center;padding:24px;">
+    <main style="max-width:420px;border:1px solid rgba(212,175,55,0.35);background:#120D10;padding:40px 28px;">
+      <h1 style="margin:0 0 12px;font-size:28px;color:#E5C77B;letter-spacing:0.08em;">GOLDEN APPLE</h1>
+      <p style="margin:0 0 24px;font-size:14px;line-height:1.7;color:#C6B9AB;">
+        Không tìm thấy đường dẫn này trên GitHub Pages. Vui lòng quay lại trang chủ.
+      </p>
+      <a href="./" style="display:inline-block;padding:10px 22px;border:1px solid rgba(212,175,55,0.6);background:#640E1D;color:#F6F1E7;text-decoration:none;font-size:14px;">
+        Về trang chủ
+      </a>
+    </main>
+  </body>
+</html>
