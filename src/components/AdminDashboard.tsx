@@ -40,6 +40,7 @@ import {
   updatePostStatus,
   uploadMediaFile,
 } from '../lib/cms';
+import { formatGoogleAuthError } from '../lib/firebase';
 import { GoogleOfficialIcon, GoldenAppleEmblem } from './RoyalIcons';
 
 export type AdminTab = 'manage' | 'published' | 'drafts' | 'categories' | 'media';
@@ -402,10 +403,8 @@ export function AdminDashboard({
     try {
       await onGoogleLogin();
     } catch (err) {
-      const code = (err as { code?: string } | null)?.code;
-      if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
-        setErrorMessage('Đăng nhập Google chưa hoàn tất. Vui lòng thử lại.');
-      }
+      const msg = formatGoogleAuthError(err);
+      if (msg) setErrorMessage(msg);
     } finally {
       setLoginLoading(false);
     }

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Bookmark, FileEdit, FilePlus2, FileText, Globe, LogOut, Shield, Trash2 } from 'lucide-react';
 import type { CmsCategory } from '../lib/cms';
-import type { SavedMirrorNote } from '../lib/firebase';
+import { formatGoogleAuthError, type SavedMirrorNote } from '../lib/firebase';
 import { isTrustedOAuthOrigin } from '../lib/oauthOrigin';
 import { FacebookOfficialIcon, GoogleOfficialIcon, GoldenAppleEmblem } from './RoyalIcons';
 
@@ -101,6 +101,15 @@ export function AccountPage({
       const response = await fetch('/api/auth/facebook/url', {
         credentials: 'include',
       });
+      const contentType = response.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        setFbConnecting(false);
+        setAuthError(
+          'Đăng nhập Facebook cần máy chủ backend (/api/auth/facebook/url) nên không hoạt động trên GitHub Pages tĩnh. Vui lòng dùng đăng nhập Google (sau khi thêm tên miền vào Firebase Authorized domains) hoặc mở bản chạy trên máy chủ đầy đủ.',
+        );
+        return;
+      }
+
       const data = (await response.json()) as { url?: string; error?: string };
 
       if (!response.ok || !data.url) {
@@ -136,7 +145,9 @@ export function AccountPage({
       }, 500);
     } catch {
       setFbConnecting(false);
-      setAuthError('Không thể kết nối tới dịch vụ xác thực Facebook. Vui lòng thử lại.');
+      setAuthError(
+        'Không thể kết nối tới máy chủ xác thực Facebook. Trên GitHub Pages tĩnh, hãy dùng đăng nhập Google hoặc chạy kèm máy chủ backend.',
+      );
     }
   };
 
@@ -146,16 +157,7 @@ export function AccountPage({
     try {
       await onGoogleLogin();
     } catch (err) {
-      const code = (err as { code?: string } | null)?.code;
-      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-        setAuthError(null);
-      } else if (code === 'auth/popup-blocked') {
-        setAuthError(
-          'Trình duyệt đã chặn cửa sổ đăng nhập Google. Vui lòng cho phép popup cho trang web này.',
-        );
-      } else {
-        setAuthError('Đăng nhập Google chưa hoàn tất. Vui lòng thử lại.');
-      }
+      setAuthError(formatGoogleAuthError(err));
     } finally {
       setGoogleConnecting(false);
     }

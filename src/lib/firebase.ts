@@ -127,6 +127,31 @@ export async function signInWithGoogle(): Promise<User> {
   return result.user;
 }
 
+export function formatGoogleAuthError(err: unknown): string | null {
+  const code = (err as { code?: string } | null)?.code;
+  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+    return null;
+  }
+  if (code === 'auth/unauthorized-domain') {
+    const host =
+      typeof window !== 'undefined' ? window.location.hostname : 'tên miền hiện tại';
+    return `Tên miền "${host}" chưa được phép đăng nhập Google trong Firebase. Vui lòng thêm "${host}" vào Firebase Console → Authentication → Settings → Authorized domains.`;
+  }
+  if (code === 'auth/popup-blocked') {
+    return 'Trình duyệt đã chặn cửa sổ đăng nhập Google. Vui lòng cho phép popup cho trang web này.';
+  }
+  if (code === 'auth/operation-not-allowed') {
+    return 'Phương thức đăng nhập Google chưa được bật trong Firebase Authentication.';
+  }
+  if (code === 'auth/network-request-failed') {
+    return 'Không thể kết nối tới dịch vụ Google. Vui lòng kiểm tra mạng và thử lại.';
+  }
+  if (code) {
+    return `Đăng nhập Google chưa hoàn tất (${code}). Vui lòng thử lại.`;
+  }
+  return 'Đăng nhập Google chưa hoàn tất. Vui lòng thử lại.';
+}
+
 export async function signOutGoogle(): Promise<void> {
   await signOut(auth);
 }
