@@ -1,5 +1,6 @@
 import { initializeApp } from 'firebase/app';
 import {
+  FacebookAuthProvider,
   GoogleAuthProvider,
   User,
   getAuth,
@@ -28,6 +29,9 @@ export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
+const facebookProvider = new FacebookAuthProvider();
+facebookProvider.addScope('email');
+facebookProvider.addScope('public_profile');
 
 export enum OperationType {
   CREATE = 'create',
@@ -127,7 +131,15 @@ export async function signInWithGoogle(): Promise<User> {
   return result.user;
 }
 
-export function formatGoogleAuthError(err: unknown): string | null {
+export async function signInWithFacebook(): Promise<User> {
+  const result = await signInWithPopup(auth, facebookProvider);
+  return result.user;
+}
+
+export function formatFirebaseAuthError(
+  err: unknown,
+  providerLabel: 'Google' | 'Facebook',
+): string | null {
   const code = (err as { code?: string } | null)?.code;
   if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
     return null;
@@ -135,21 +147,32 @@ export function formatGoogleAuthError(err: unknown): string | null {
   if (code === 'auth/unauthorized-domain') {
     const host =
       typeof window !== 'undefined' ? window.location.hostname : 'tên miền hiện tại';
-    return `Tên miền "${host}" chưa được phép đăng nhập Google trong Firebase. Vui lòng thêm "${host}" vào Firebase Console → Authentication → Settings → Authorized domains.`;
+    return `Tên miền "${host}" chưa được phép đăng nhập ${providerLabel} trong dự án Firebase "${firebaseConfig.projectId}". Vui lòng thêm "${host}" vào Authentication → Settings → Authorized domains của đúng dự án ${firebaseConfig.projectId}.`;
   }
   if (code === 'auth/popup-blocked') {
-    return 'Trình duyệt đã chặn cửa sổ đăng nhập Google. Vui lòng cho phép popup cho trang web này.';
+    return `Trình duyệt đã chặn cửa sổ đăng nhập ${providerLabel}. Vui lòng cho phép popup cho trang web này.`;
   }
   if (code === 'auth/operation-not-allowed') {
-    return 'Phương thức đăng nhập Google chưa được bật trong Firebase Authentication.';
+    return `Phương thức đăng nhập ${providerLabel} chưa được bật trong Firebase Console (dự án ${firebaseConfig.projectId}) → Authentication → Sign-in method.`;
+  }
+  if (code === 'auth/account-exists-with-different-credential') {
+    return 'Email này đã được đăng ký bằng phương thức đăng nhập khác (ví dụ Google). Vui lòng đăng nhập bằng phương thức đã dùng trước đó.';
   }
   if (code === 'auth/network-request-failed') {
-    return 'Không thể kết nối tới dịch vụ Google. Vui lòng kiểm tra mạng và thử lại.';
+    return `Không thể kết nối tới dịch vụ ${providerLabel}. Vui lòng kiểm tra mạng và thử lại.`;
   }
   if (code) {
-    return `Đăng nhập Google chưa hoàn tất (${code}). Vui lòng thử lại.`;
+    return `Đăng nhập ${providerLabel} chưa hoàn tất (${code}). Vui lòng thử lại.`;
   }
-  return 'Đăng nhập Google chưa hoàn tất. Vui lòng thử lại.';
+  return `Đăng nhập ${providerLabel} chưa hoàn tất. Vui lòng thử lại.`;
+}
+
+export function formatGoogleAuthError(err: unknown): string | null {
+  return formatFirebaseAuthError(err, 'Google');
+}
+
+export function formatFacebookAuthError(err: unknown): string | null {
+  return formatFirebaseAuthError(err, 'Facebook');
 }
 
 export async function signOutGoogle(): Promise<void> {
@@ -173,10 +196,15 @@ export async function syncGoogleUserProfile(
   try {
     const snap = await getDoc(userRef);
     if (!snap.exists()) {
+      const detectedProvider = user.providerData.some(
+        (p) => p.providerId === 'facebook.com',
+      )
+        ? 'facebook'
+        : 'google';
       const payload: Record<string, unknown> = {
         uid: user.uid,
         displayName,
-        provider: 'google',
+        provider: detectedProvider,
         reduceMotion: fallbackReduceMotion,
         photoURL,
         createdAt: serverTimestamp(),

@@ -1,7 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Bookmark, FileEdit, FilePlus2, FileText, Globe, LogOut, Shield, Trash2 } from 'lucide-react';
 import type { CmsCategory } from '../lib/cms';
-import { formatGoogleAuthError, type SavedMirrorNote } from '../lib/firebase';
+import {
+  formatFacebookAuthError,
+  formatGoogleAuthError,
+  type SavedMirrorNote,
+} from '../lib/firebase';
 import { isTrustedOAuthOrigin } from '../lib/oauthOrigin';
 import { FacebookOfficialIcon, GoogleOfficialIcon, GoldenAppleEmblem } from './RoyalIcons';
 
@@ -23,6 +27,7 @@ interface AccountPageProps {
   authLoading: boolean;
   facebookConfigured: boolean;
   onGoogleLogin: () => Promise<void>;
+  onFacebookLogin?: () => Promise<void>;
   onAuthRefresh: () => Promise<void>;
   onLogout: () => Promise<void>;
   categories: CmsCategory[];
@@ -43,6 +48,7 @@ export function AccountPage({
   authLoading,
   facebookConfigured,
   onGoogleLogin,
+  onFacebookLogin,
   onAuthRefresh,
   onLogout,
   categories,
@@ -99,6 +105,18 @@ export function AccountPage({
     setShowCallbackUri(false);
     setFbConnecting(true);
 
+    // Prefer Firebase client-side FacebookAuthProvider (works on both GitHub Pages & AI Studio)
+    if (!facebookConfigured && onFacebookLogin) {
+      try {
+        await onFacebookLogin();
+      } catch (err) {
+        setAuthError(formatFacebookAuthError(err));
+      } finally {
+        setFbConnecting(false);
+      }
+      return;
+    }
+
     try {
       const response = await fetch('/api/auth/facebook/url', {
         credentials: 'include',
@@ -107,7 +125,7 @@ export function AccountPage({
       if (!contentType.includes('application/json')) {
         setFbConnecting(false);
         setAuthError(
-          'Đăng nhập Facebook cần máy chủ backend (/api/auth/facebook/url) nên không hoạt động trên GitHub Pages tĩnh. Vui lòng dùng đăng nhập Google (sau khi thêm tên miền vào Firebase Authorized domains) hoặc mở bản chạy trên máy chủ đầy đủ.',
+          'Đăng nhập Facebook cần máy chủ backend (/api/auth/facebook/url) hoặc bật Facebook trong Firebase Authentication.',
         );
         return;
       }
@@ -152,9 +170,7 @@ export function AccountPage({
       }, 500);
     } catch {
       setFbConnecting(false);
-      setAuthError(
-        'Không thể kết nối tới máy chủ xác thực Facebook. Trên GitHub Pages tĩnh, hãy dùng đăng nhập Google hoặc chạy kèm máy chủ backend.',
-      );
+      setAuthError('Không thể kết nối tới dịch vụ xác thực Facebook. Vui lòng thử lại.');
     }
   };
 

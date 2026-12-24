@@ -19,6 +19,7 @@ import {
   removeUserMirrorNote,
   saveUserBookmark,
   saveUserMirrorNote,
+  signInWithFacebook,
   signInWithGoogle,
   signOutGoogle,
   syncGoogleUserProfile,
@@ -392,6 +393,10 @@ export default function App() {
     await signInWithGoogle();
   }, []);
 
+  const handleFacebookLogin = useCallback(async () => {
+    await signInWithFacebook();
+  }, []);
+
   const handleLogout = useCallback(async () => {
     if (firebaseUser) {
       await signOutGoogle();
@@ -418,10 +423,16 @@ export default function App() {
     return counts;
   }, [publishedPosts]);
 
+  const firebaseProvider: 'facebook' | 'google' = firebaseUser?.providerData.some(
+    (p) => p.providerId === 'facebook.com',
+  )
+    ? 'facebook'
+    : 'google';
+
   const activeUser: AuthUser | null = firebaseUser
     ? {
         id: firebaseUser.uid,
-        provider: 'google',
+        provider: firebaseProvider,
         name: firebaseUser.displayName || 'Quý khách Hoàng gia',
         email: firebaseUser.email,
         pictureUrl: firebaseUser.photoURL,
@@ -515,6 +526,7 @@ export default function App() {
             authLoading={authLoading}
             facebookConfigured={facebookConfigured}
             onGoogleLogin={handleGoogleLogin}
+            onFacebookLogin={handleFacebookLogin}
             onAuthRefresh={refreshFacebookStatus}
             onLogout={handleLogout}
             categories={categories}
