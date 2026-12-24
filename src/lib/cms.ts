@@ -173,6 +173,14 @@ export function isSafeImageUrl(url: string): boolean {
   return /^\/[^/][a-zA-Z0-9_\-./]*$/.test(trimmed);
 }
 
+export function resolveAssetUrl(url: string): string {
+  if (!url) return '';
+  if (url.startsWith('/src/assets/')) {
+    return `.${url}`;
+  }
+  return url;
+}
+
 function toMillis(value: unknown): number {
   if (value instanceof Timestamp) return value.toMillis();
   if (typeof value === 'object' && value !== null && 'seconds' in value) {

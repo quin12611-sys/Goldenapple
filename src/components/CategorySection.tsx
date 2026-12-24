@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowRight, Bookmark } from 'lucide-react';
-import type { CmsCategory } from '../lib/cms';
+import { resolveAssetUrl, type CmsCategory } from '../lib/cms';
 import { GoldenAppleEmblem } from './RoyalIcons';
 
 interface CategorySectionProps {
@@ -101,7 +101,7 @@ function RoyalCategoryCard({
       >
         {category.coverImage && !imgError ? (
           <img
-            src={category.coverImage}
+            src={resolveAssetUrl(category.coverImage)}
             alt={category.titleEn}
             referrerPolicy="no-referrer"
             loading="lazy"

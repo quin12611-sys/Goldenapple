@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { MIRROR_WHISPERS } from '../data/fairytaleData';
 import type { CmsCategory, CmsPost } from '../lib/cms';
-import { isSafeExternalUrl } from '../lib/cms';
+import { isSafeExternalUrl, resolveAssetUrl } from '../lib/cms';
 import { GoldenAppleEmblem } from './RoyalIcons';
 
 type SortMode = 'newest' | 'oldest' | 'popular';
@@ -149,7 +149,7 @@ export function CategoryListingPage({
         <div className="absolute inset-0">
           {activeCategory.coverImage ? (
             <img
-              src={activeCategory.coverImage}
+              src={resolveAssetUrl(activeCategory.coverImage)}
               alt={activeCategory.titleEn}
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover object-center opacity-40"
@@ -442,7 +442,7 @@ function CmsPostCard({
       >
         {post.coverImage && !imgFailed ? (
           <img
-            src={post.coverImage}
+            src={resolveAssetUrl(post.coverImage)}
             alt={post.title}
             referrerPolicy="no-referrer"
             loading="lazy"

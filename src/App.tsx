@@ -46,7 +46,9 @@ function getInitialRoute(): ActiveRoute {
   const slug = params.get('category');
   const postId = params.get('post');
 
-  if (pathname === '/admin' || page === 'admin') return { view: 'admin' };
+  if (pathname === '/admin' || pathname.endsWith('/admin') || page === 'admin') {
+    return { view: 'admin' };
+  }
   if (page === 'account') return { view: 'account' };
   if (page === 'home') return { view: 'home' };
   if (postId && /^[a-zA-Z0-9_\-]+$/.test(postId)) {
@@ -247,18 +249,15 @@ export default function App() {
     const url = new URL(window.location.href);
     url.search = '';
     if (next.view === 'admin') {
-      url.pathname = '/admin';
-    } else {
-      url.pathname = '/';
-      if (next.view === 'home') {
-        url.searchParams.set('page', 'home');
-      } else if (next.view === 'account') {
-        url.searchParams.set('page', 'account');
-      } else if (next.view === 'category') {
-        url.searchParams.set('category', next.slug);
-      } else if (next.view === 'post') {
-        url.searchParams.set('post', next.postId);
-      }
+      url.searchParams.set('page', 'admin');
+    } else if (next.view === 'home') {
+      url.searchParams.set('page', 'home');
+    } else if (next.view === 'account') {
+      url.searchParams.set('page', 'account');
+    } else if (next.view === 'category') {
+      url.searchParams.set('category', next.slug);
+    } else if (next.view === 'post') {
+      url.searchParams.set('post', next.postId);
     }
     window.history.pushState({}, '', url.toString());
     window.scrollTo({ top: 0, behavior: 'smooth' });

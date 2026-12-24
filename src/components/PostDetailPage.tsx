@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowLeft, ExternalLink, Heart } from 'lucide-react';
 import type { CmsCategory, CmsPost } from '../lib/cms';
-import { isSafeExternalUrl } from '../lib/cms';
+import { isSafeExternalUrl, resolveAssetUrl } from '../lib/cms';
 import { GoldenAppleEmblem } from './RoyalIcons';
 
 interface PostDetailPageProps {
@@ -132,7 +132,7 @@ export function PostDetailPage({
         <div className="max-w-4xl mx-auto px-5 sm:px-8">
           <div className="aspect-[16/9] w-full overflow-hidden border border-[#D4AF37]/30 bg-[#120D10]">
             <img
-              src={post.coverImage}
+              src={resolveAssetUrl(post.coverImage)}
               alt={post.title}
               referrerPolicy="no-referrer"
               onError={() => setImgFailed(true)}

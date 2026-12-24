@@ -32,6 +32,7 @@ import {
   fetchAllPostsForAdmin,
   fetchMediaAssets,
   isAdminUser,
+  resolveAssetUrl,
   sanitizeSlug,
   saveCategory,
   seedDefaultCategories,
@@ -655,7 +656,7 @@ export function AdminDashboard({
                     <div className="w-full sm:w-28 aspect-[16/10] bg-[#0B090A] border border-[#D4AF37]/18 overflow-hidden shrink-0">
                       {post.coverImage ? (
                         <img
-                          src={post.coverImage}
+                          src={resolveAssetUrl(post.coverImage)}
                           alt={post.title}
                           referrerPolicy="no-referrer"
                           className="w-full h-full object-cover"
@@ -816,7 +817,7 @@ export function AdminDashboard({
                   <div className="w-16 h-12 bg-[#0B090A] border border-[#D4AF37]/20 overflow-hidden shrink-0">
                     {cat.coverImage && (
                       <img
-                        src={cat.coverImage}
+                        src={resolveAssetUrl(cat.coverImage)}
                         alt={cat.titleEn}
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover"
@@ -1055,7 +1056,7 @@ export function AdminDashboard({
                 <div key={asset.id} className="bg-[#120D10] border border-[#D4AF37]/24 overflow-hidden">
                   <div className="aspect-[4/3] bg-[#0B090A]">
                     <img
-                      src={asset.url}
+                      src={resolveAssetUrl(asset.url)}
                       alt={asset.filename}
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover"
@@ -1190,7 +1191,7 @@ export function AdminDashboard({
               {postForm.coverImage && (
                 <div className="aspect-[16/9] max-h-48 overflow-hidden border border-[#D4AF37]/25 bg-[#0B090A]">
                   <img
-                    src={postForm.coverImage}
+                    src={resolveAssetUrl(postForm.coverImage)}
                     alt="Xem trước ảnh bìa"
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover"
@@ -1214,7 +1215,7 @@ export function AdminDashboard({
                             }}
                             className="aspect-[4/3] overflow-hidden border border-[#D4AF37]/25 hover:border-[#E5C77B] cursor-pointer"
                           >
-                            <img src={m.url} alt={m.filename} className="w-full h-full object-cover" />
+                            <img src={resolveAssetUrl(m.url)} alt={m.filename} className="w-full h-full object-cover" />
                           </button>
                         ))}
                       </div>
@@ -1234,7 +1235,7 @@ export function AdminDashboard({
                           className="aspect-[4/3] overflow-hidden border border-[#D4AF37]/25 hover:border-[#E5C77B] cursor-pointer"
                           title={art.label}
                         >
-                          <img src={art.url} alt={art.label} className="w-full h-full object-cover" />
+                          <img src={resolveAssetUrl(art.url)} alt={art.label} className="w-full h-full object-cover" />
                         </button>
                       ))}
                     </div>

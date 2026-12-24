@@ -51,12 +51,12 @@ export interface MirrorWhisper {
 }
 
 export const HERO_ASSETS = {
-  goldenApple: '/src/assets/images/golden_apple_hero_1798033679480.jpg',
-  palaceCastle: '/src/assets/images/palace_hero_castle_1798033678396.jpg',
-  magicMirror: '/src/assets/images/cat_magic_mirror_1798033679161.jpg',
-  poisonedApple: '/src/assets/images/cat_poisoned_apple_1798033678320.jpg',
-  evilQueen: '/src/assets/images/cat_evil_queen_1798033679394.jpg',
-  enchantedForest: '/src/assets/images/cat_enchanted_forest_1798033682306.jpg',
+  goldenApple: './src/assets/images/golden_apple_hero_1798033679480.jpg',
+  palaceCastle: './src/assets/images/palace_hero_castle_1798033678396.jpg',
+  magicMirror: './src/assets/images/cat_magic_mirror_1798033679161.jpg',
+  poisonedApple: './src/assets/images/cat_poisoned_apple_1798033678320.jpg',
+  evilQueen: './src/assets/images/cat_evil_queen_1798033679394.jpg',
+  enchantedForest: './src/assets/images/cat_enchanted_forest_1798033682306.jpg',
 };
 
 export const CATEGORIES: CategoryData[] = [
